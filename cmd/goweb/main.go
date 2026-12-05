@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"goweb/api"
+	"goweb/internal/route"
 )
 
 func main() {
@@ -36,4 +37,29 @@ func main() {
 		{Name: "orders", Fn: func() (string, error) { time.Sleep(20 * time.Millisecond); return "3", nil }},
 	})
 	fmt.Println("bff ok:", ok, "failed:", failed, "n:", len(rs))
+
+	// 死链场景：同一会话反复点同一个失效链接，第五次后停止自动跳转。
+	router, err := route.New().Add("/user/:id/orders")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "route failed:", err)
+		os.Exit(1)
+	}
+	for i := 1; i <= app.Opt.MaxFallbackRedirects+1; i++ {
+		res, err := app.Resolve(router, sid, "/user/42/order")
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "resolve failed:", err)
+			os.Exit(1)
+		}
+		d := res.Decision
+		fmt.Printf("点第 %d 次：kind=%s redirect=%v target=%s jumps=%d reason=%q\n",
+			i, d.Kind, d.Redirect, d.Target, d.SessionRedirects, d.Reason)
+	}
+
+	// 三类兜底的目标彼此不同，可按类型覆盖。
+	netDec, err := app.DecideNetwork(sid, "/orders")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "network fallback failed:", err)
+		os.Exit(1)
+	}
+	fmt.Println("网络错兜底:", app.FallbackPage(netDec).Title, "->", netDec.Target)
 }

@@ -49,3 +49,20 @@ func TestRejectBadPattern(t *testing.T) {
 		t.Fatal("缺斜杠应报错")
 	}
 }
+
+func TestResolveOutcomeDistinguishes(t *testing.T) {
+	r := New()
+	_, _ = r.Add("/ok")
+	_, _ = r.Add("/admin")
+	r.Guard(func(string) bool { return false })
+
+	if _, _, o := r.ResolveOutcome("/ok"); o != OutcomeHit {
+		t.Fatalf("命中应为 OutcomeHit，实为 %v", o)
+	}
+	if _, _, o := r.ResolveOutcome("/nope"); o != OutcomeMissing {
+		t.Fatalf("未匹配应为 OutcomeMissing，实为 %v", o)
+	}
+	if idx, _, o := r.ResolveOutcome("/admin"); o != OutcomeDenied || idx != 1 {
+		t.Fatalf("拦截应为 OutcomeDenied，实为 idx=%d outcome=%v", idx, o)
+	}
+}

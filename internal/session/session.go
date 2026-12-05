@@ -70,3 +70,10 @@ func (s *Store) Len() int {
 	defer s.mu.Unlock()
 	return len(s.m)
 }
+
+// Delete 手动结束会话；不存在也视为成功。
+func (s *Store) Delete(id string) {
+	s.mu.Lock()
+	delete(s.m, id)
+	s.mu.Unlock()
+}

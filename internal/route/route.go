@@ -71,8 +71,18 @@ func match(pattern, path string) ([]Param, bool) {
 	return out, true
 }
 
-// Resolve 按注册顺序匹配，返回路由下标、参数与是否被守卫拦截。
-func (r *Router) Resolve(path string) (int, []Param, bool, bool) {
+// Outcome 是路由解析的三态结果：命中、未匹配、被守卫拦截。
+// 未匹配与拦截需要落到不同的兜底策略，不能再合并成一个布尔值。
+type Outcome int
+
+const (
+	OutcomeHit Outcome = iota
+	OutcomeMissing
+	OutcomeDenied
+)
+
+// ResolveOutcome 按注册顺序匹配，返回路由下标、参数与三态结果。
+func (r *Router) ResolveOutcome(path string) (int, []Param, Outcome) {
 	for i, rt := range r.routes {
 		params, ok := match(rt.Pattern, path)
 		if !ok {
@@ -80,12 +90,25 @@ func (r *Router) Resolve(path string) (int, []Param, bool, bool) {
 		}
 		for _, g := range rt.Guards {
 			if !g(path) {
-				return i, params, false, true
+				return i, params, OutcomeDenied
 			}
 		}
-		return i, params, true, false
+		return i, params, OutcomeHit
 	}
-	return -1, nil, false, false
+	return -1, nil, OutcomeMissing
+}
+
+// Resolve 保留原有四返回值形式，内部走 ResolveOutcome。
+func (r *Router) Resolve(path string) (int, []Param, bool, bool) {
+	idx, params, outcome := r.ResolveOutcome(path)
+	switch outcome {
+	case OutcomeHit:
+		return idx, params, true, false
+	case OutcomeDenied:
+		return idx, params, false, true
+	default:
+		return -1, nil, false, false
+	}
 }
 
 // Rank 按路径段数排序，用于生成导航菜单（段数少的在前，同段数按字母序）。
