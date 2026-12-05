@@ -73,6 +73,23 @@ func Render(layout string, partials, slots map[string]string, page model.Page) (
 	return out, nil
 }
 
+// SlotNames 按出现顺序返回布局里全部 {{slot:name}} 占位名（去重）。
+// 供插槽契约（internal/slot）做“声明 vs 模板占位”的双向核对。
+func SlotNames(layout string) []string {
+	matches := reSlot.FindAllStringSubmatch(layout, -1)
+	seen := make(map[string]bool, len(matches))
+	out := make([]string, 0, len(matches))
+	for _, g := range matches {
+		name := g[1]
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		out = append(out, name)
+	}
+	return out
+}
+
 func truthy(v any) bool {
 	switch x := v.(type) {
 	case nil:

@@ -7,9 +7,10 @@ import (
 )
 
 var (
-	ErrBadOption  = errors.New("参数非法")
-	ErrNoSession  = errors.New("会话不存在或已过期")
-	ErrBudget     = errors.New("聚合超出预算")
+	ErrBadOption   = errors.New("参数非法")
+	ErrNoSession   = errors.New("会话不存在或已过期")
+	ErrBudget      = errors.New("聚合超出预算")
+	ErrSlotMissing = errors.New("必填插槽缺失")
 )
 
 // Page 是一次渲染的页面数据。

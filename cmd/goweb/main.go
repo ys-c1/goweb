@@ -36,4 +36,7 @@ func main() {
 		{Name: "orders", Fn: func() (string, error) { time.Sleep(20 * time.Millisecond); return "3", nil }},
 	})
 	fmt.Println("bff ok:", ok, "failed:", failed, "n:", len(rs))
+
+	// 插槽必填/选填契约演示：推荐位缺失报错、选填缺省带区块名告警、缺省占比统计。
+	demoSlotContract()
 }
