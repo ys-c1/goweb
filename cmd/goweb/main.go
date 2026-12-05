@@ -27,6 +27,17 @@ func main() {
 	errs, _, _ := app.Submit(page, map[string]string{"email": "bad"}, map[string]string{"body": "x"})
 	fmt.Println("form errs:", errs)
 
+	// 草稿恢复：服务端在用户离开期间改写了被引用字段，恢复时重跑跨字段校验暴露冲突。
+	orderPage := api.Page{Name: "order", Forms: []api.Field{
+		{Name: "lo", Label: "起订下限", Rule: "required,int"},
+		{Name: "hi", Label: "下单上限", Rule: "required,int,gt:lo"},
+	}}
+	dkey := "sess-1:order"
+	app.SaveDraft(dkey, map[string]string{"hi": "10"})
+	vals, rerrs, rok := app.RestoreDraft(orderPage, dkey, map[string]string{"lo": "20"})
+	fmt.Println("draft restored:", rok, "vals:", vals, "cross-field errs:", rerrs)
+	app.DropDraft(dkey)
+
 	sid := app.Login("ann")
 	sess, err := app.Sessions.Get(sid)
 	fmt.Println("session:", sess.User, "err:", err)

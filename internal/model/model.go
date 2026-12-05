@@ -7,9 +7,9 @@ import (
 )
 
 var (
-	ErrBadOption  = errors.New("参数非法")
-	ErrNoSession  = errors.New("会话不存在或已过期")
-	ErrBudget     = errors.New("聚合超出预算")
+	ErrBadOption = errors.New("参数非法")
+	ErrNoSession = errors.New("会话不存在或已过期")
+	ErrBudget    = errors.New("聚合超出预算")
 )
 
 // Page 是一次渲染的页面数据。
@@ -22,7 +22,8 @@ type Page struct {
 }
 
 // Field 描述一个表单字段及其校验规则。
-// Rule 支持 required / email / len:min:max / int / oneof:a|b
+// 单字段规则（只依赖自身值）：required / email / len:min:max / int / oneof:a|b
+// 跨字段规则（依赖其他字段，草稿恢复时必须重跑）：same:field / gt:field
 type Field struct {
 	Name  string
 	Label string
