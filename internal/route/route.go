@@ -1,4 +1,13 @@
 // Package route 做前端路由：路径匹配、参数解析与守卫链。
+//
+// 路径编解码约定（含路径分隔符的参数必须按段编码）：
+//   - 构造链接用 BuildPath：每个 :param 的值单独 EncodeSegment，
+//     值里的 '/' 变成 %2F，结构斜杠不受影响；
+//   - Resolve 接收的是“线上原始路径”（HTTP 场景取 r.URL.EscapedPath()，
+//     不要用已被 net/http 解码的 r.URL.Path）；
+//   - match 先按 '/' 切段并对齐段数，再对命中的参数段逐段 DecodeSegment
+//     还原原值。严禁先对整条路径 Unescape 再切段，否则 %2F 会还原成 '/'，
+//     含分隔符的编号仍会被切成两段。
 package route
 
 import (
@@ -49,19 +58,28 @@ func (r *Router) Guard(g Guard) *Router {
 	return r
 }
 
+// match 在【已编码的线上路径】上匹配：先按 '/' 切段对齐，
+// 再把参数段逐段百分号解码。这样值内部编码出的 %2F 不会在切段前
+// 被还原成新的分隔符。
 func match(pattern, path string) ([]Param, bool) {
-	ps := strings.Split(strings.Trim(pattern, "/"), "/")
-	xs := strings.Split(strings.Trim(path, "/"), "/")
+	ps := SplitSegments(pattern)
+	xs := SplitSegments(path)
 	if len(ps) != len(xs) {
 		return nil, false
 	}
 	var out []Param
 	for i, p := range ps {
-		if strings.HasPrefix(p, ":") {
+		if key, ok := strings.CutPrefix(p, ":"); ok {
 			if xs[i] == "" {
 				return nil, false
 			}
-			out = append(out, Param{Key: strings.TrimPrefix(p, ":"), Value: xs[i]})
+			// 先拿到原始段，对齐之后才解码；解码失败说明路径段非法，
+			// 不能把它当作有效参数绑定。
+			value, err := DecodeSegment(xs[i])
+			if err != nil {
+				return nil, false
+			}
+			out = append(out, Param{Key: key, Value: value})
 			continue
 		}
 		if p != xs[i] {
@@ -71,7 +89,8 @@ func match(pattern, path string) ([]Param, bool) {
 	return out, true
 }
 
-// Resolve 按注册顺序匹配，返回路由下标、参数与是否被守卫拦截。
+// Resolve 按注册顺序匹配，返回路由下标、参数（已逐段解码）与是否被守卫拦截。
+// path 应为线上原始（百分号编码）路径；普通无特殊字符的路径同样适用。
 func (r *Router) Resolve(path string) (int, []Param, bool, bool) {
 	for i, rt := range r.routes {
 		params, ok := match(rt.Pattern, path)

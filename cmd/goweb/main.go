@@ -10,9 +10,29 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: goweb demo")
+		usage()
 		os.Exit(2)
 	}
+	switch os.Args[1] {
+	case "demo":
+		runDemo()
+	case "order-audit":
+		runOrderAudit()
+	case "-h", "--help", "help":
+		usage()
+	default:
+		fmt.Fprintf(os.Stderr, "unknown subcommand %q: want demo|order-audit\n", os.Args[1])
+		os.Exit(2)
+	}
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, "usage: goweb [demo|order-audit] [flags]")
+	fmt.Fprintln(os.Stderr, "  demo         渲染/表单/会话/BFF 骨架演示")
+	fmt.Fprintln(os.Stderr, "  order-audit  订单号含斜杠的路由错配审计与修复实证（写出 artifacts/order-audit）")
+}
+
+func runDemo() {
 	layout := "<html><title>{{title}}</title><body>{{slot:body}}{{partial:foot}}</body></html>"
 	app, err := api.New(api.DefaultOptions(), layout, map[string]string{"foot": "<footer>v1</footer>"})
 	if err != nil {
