@@ -7,9 +7,17 @@ import (
 )
 
 var (
-	ErrBadOption  = errors.New("参数非法")
-	ErrNoSession  = errors.New("会话不存在或已过期")
-	ErrBudget     = errors.New("聚合超出预算")
+	ErrBadOption = errors.New("参数非法")
+
+	// 会话校验必须区分三态，三态各有归宿：
+	//   ErrNoSession      → 未登录，去登录页；
+	//   ErrSessionExpired → 已过期，去登录页并说明原因；
+	//   ErrSessionCheck   → 校验失败，原地重试，不能当未登录处理。
+	ErrNoSession      = errors.New("未登录")
+	ErrSessionExpired = errors.New("会话已过期")
+	ErrSessionCheck   = errors.New("会话校验失败")
+
+	ErrBudget = errors.New("聚合超出预算")
 )
 
 // Page 是一次渲染的页面数据。

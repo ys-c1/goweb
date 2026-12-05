@@ -35,7 +35,8 @@ func (s *Store) Create(user string) string {
 	return id
 }
 
-// Get 取会话；过期即删并报错。
+// Get 取会话；未登录与已过期分别报错，过期即删。
+// 两条错误不能合并：守卫要据此区分"去登录"与"先续期"。
 func (s *Store) Get(id string) (model.Session, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -45,19 +46,22 @@ func (s *Store) Get(id string) (model.Session, error) {
 	}
 	if time.Now().After(sess.Expires) {
 		delete(s.m, id)
-		return model.Session{}, model.ErrNoSession
+		return model.Session{}, model.ErrSessionExpired
 	}
 	return sess, nil
 }
 
-// Renew 续期，滑动过期。
+// Renew 续期，滑动过期。未登录与已过期分别报错。
 func (s *Store) Renew(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	sess, ok := s.m[id]
-	if !ok || time.Now().After(sess.Expires) {
-		delete(s.m, id)
+	if !ok {
 		return model.ErrNoSession
+	}
+	if time.Now().After(sess.Expires) {
+		delete(s.m, id)
+		return model.ErrSessionExpired
 	}
 	sess.Expires = time.Now().Add(s.ttl)
 	s.m[id] = sess
