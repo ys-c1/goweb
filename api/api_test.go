@@ -2,6 +2,7 @@ package api
 
 import (
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -61,5 +62,59 @@ func TestAggregatePartialFailure(t *testing.T) {
 	})
 	if len(rs) != 1 || ok != 1 || len(failed) != 0 {
 		t.Fatalf("聚合结果不对：ok=%d failed=%v", ok, failed)
+	}
+}
+
+func TestRenderFragmentsIsolated(t *testing.T) {
+	a := newApp(t)
+	base := map[string]any{"slot": ""}
+	out, err := a.RenderFragments([]Fragment{
+		{Name: "rec", Fn: func(d map[string]any) (string, error) { d["slot"] = "rec"; return d["slot"].(string), nil }},
+		{Name: "cart", Fn: func(d map[string]any) (string, error) { d["slot"] = "cart"; return d["slot"].(string), nil }},
+	}, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out["rec"] != "rec" || out["cart"] != "cart" {
+		t.Fatalf("片段数据应按次隔离：%v", out)
+	}
+	if base["slot"] != "" {
+		t.Fatalf("底表不应被片段写入污染：%v", base)
+	}
+}
+
+func TestRenderFragmentsSharedCrossTalks(t *testing.T) {
+	a := newApp(t)
+	base := map[string]any{"slot": ""}
+	var mu sync.Mutex
+	ready := make(chan struct{}, 2)
+	proceed := make(chan struct{})
+	// 锁只护住单次 map 访问，避免触发 runtime 的并发写 fatal；串数据由共享引用 + 覆盖决定，与锁无关。
+	writeThenRead := func(d map[string]any, mine string) string {
+		mu.Lock()
+		d["slot"] = mine
+		mu.Unlock()
+		ready <- struct{}{}
+		<-proceed
+		mu.Lock()
+		got := d["slot"].(string)
+		mu.Unlock()
+		return got
+	}
+	// 独立 goroutine 放行：两个片段都写完后再同时放行回读，避免主测试在 Render 内死等。
+	go func() {
+		<-ready
+		<-ready
+		close(proceed)
+	}()
+	out, err := a.RenderFragmentsMode(FragShared, []Fragment{
+		{Name: "rec", Fn: func(d map[string]any) (string, error) { return writeThenRead(d, "rec"), nil }},
+		{Name: "cart", Fn: func(d map[string]any) (string, error) { return writeThenRead(d, "cart"), nil }},
+	}, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out["rec"] == "rec" && out["cart"] == "cart" {
+		t.Fatalf("共享模式应出现串数据，实际没有：%v", out)
 	}
 }
