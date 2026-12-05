@@ -10,9 +10,21 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: goweb demo")
+		fmt.Fprintln(os.Stderr, "usage: goweb [demo|menu]")
 		os.Exit(2)
 	}
+	switch os.Args[1] {
+	case "demo":
+		runDemo()
+	case "menu":
+		runMenuDemo()
+	default:
+		fmt.Fprintf(os.Stderr, "unknown subcommand %q: want demo|menu\n", os.Args[1])
+		os.Exit(2)
+	}
+}
+
+func runDemo() {
 	layout := "<html><title>{{title}}</title><body>{{slot:body}}{{partial:foot}}</body></html>"
 	app, err := api.New(api.DefaultOptions(), layout, map[string]string{"foot": "<footer>v1</footer>"})
 	if err != nil {
