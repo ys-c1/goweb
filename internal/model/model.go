@@ -7,9 +7,9 @@ import (
 )
 
 var (
-	ErrBadOption  = errors.New("参数非法")
-	ErrNoSession  = errors.New("会话不存在或已过期")
-	ErrBudget     = errors.New("聚合超出预算")
+	ErrBadOption = errors.New("参数非法")
+	ErrNoSession = errors.New("会话不存在或已过期")
+	ErrBudget    = errors.New("聚合超出预算")
 )
 
 // Page 是一次渲染的页面数据。
@@ -34,6 +34,8 @@ type Session struct {
 	ID      string
 	User    string
 	Expires time.Time
+	// Data 是会话内的小型服务端状态（如下单流程锚定的幂等令牌）。
+	Data map[string]string
 }
 
 // Call 是一次待聚合的下游调用。

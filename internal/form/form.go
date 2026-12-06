@@ -3,11 +3,15 @@ package form
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
 	"goweb/internal/model"
 )
+
+// rePhone 中国大陆手机号：1 开头，第二位 3-9，共 11 位。
+var rePhone = regexp.MustCompile(`^1[3-9]\d{9}$`)
 
 // Validate 返回 字段名 -> 错误说明，全通过时返回空表。
 // 一条 Rule 里可以用逗号写多条，逐条套用，保留第一条错误。
@@ -38,6 +42,10 @@ func apply(f model.Field, rule, v string) string {
 	case "email":
 		if v != "" && (!strings.Contains(v, "@") || !strings.Contains(v, ".")) {
 			return f.Label + "格式不正确"
+		}
+	case "phone":
+		if v != "" && !rePhone.MatchString(v) {
+			return f.Label + "必须是 11 位手机号"
 		}
 	case "int":
 		if v != "" {

@@ -14,17 +14,17 @@ import (
 
 // 类型别名。
 type (
-	Page    = model.Page
-	Field   = model.Field
-	Call    = model.Call
-	Result  = model.Result
-	Store   = session.Store
+	Page   = model.Page
+	Field  = model.Field
+	Call   = model.Call
+	Result = model.Result
+	Store  = session.Store
 )
 
 // Options 是所有可调参数的唯一入口。
 type Options struct {
-	SessionTTL int   // 会话存活秒数，默认 1800
-	BudgetMS   int   // 聚合预算毫秒，默认 300
+	SessionTTL int // 会话存活秒数，默认 1800
+	BudgetMS   int // 聚合预算毫秒，默认 300
 }
 
 // DefaultOptions 返回默认参数。

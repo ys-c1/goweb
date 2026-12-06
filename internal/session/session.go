@@ -30,9 +30,51 @@ func token() string {
 func (s *Store) Create(user string) string {
 	id := token()
 	s.mu.Lock()
-	s.m[id] = model.Session{ID: id, User: user, Expires: time.Now().Add(s.ttl)}
+	s.m[id] = model.Session{ID: id, User: user, Expires: time.Now().Add(s.ttl), Data: map[string]string{}}
 	s.mu.Unlock()
 	return id
+}
+
+// SetData 写会话数据槽（如 order_token）；会话不存在或已过期返回 ErrNoSession。
+func (s *Store) SetData(id, key, val string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sess, ok := s.m[id]
+	if !ok || time.Now().After(sess.Expires) {
+		delete(s.m, id)
+		return model.ErrNoSession
+	}
+	if sess.Data == nil {
+		sess.Data = map[string]string{}
+	}
+	sess.Data[key] = val
+	s.m[id] = sess
+	return nil
+}
+
+// GetData 读会话数据槽；键不存在返回空串与 nil。
+func (s *Store) GetData(id, key string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sess, ok := s.m[id]
+	if !ok || time.Now().After(sess.Expires) {
+		delete(s.m, id)
+		return "", model.ErrNoSession
+	}
+	return sess.Data[key], nil
+}
+
+// ClearData 删除会话数据槽中的键。
+func (s *Store) ClearData(id, key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sess, ok := s.m[id]
+	if !ok {
+		return model.ErrNoSession
+	}
+	delete(sess.Data, key)
+	s.m[id] = sess
+	return nil
 }
 
 // Get 取会话；过期即删并报错。
