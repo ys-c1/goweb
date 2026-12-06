@@ -1,0 +1,76 @@
+/* goweb 演示首屏样式：把 boot 状态投影出的按钮变体 class 映射为真实颜色。
+   事故中的“灰按钮 -> 蓝按钮”正是 .btn--gray 与 .btn--blue 的背景色切换。 */
+:root {
+  --blue: #1a73e8;
+  --gray: #9aa0a6;
+  --ink: #1f2329;
+  --muted: #5f6368;
+  --line: #dadce0;
+  --danger: #d93025;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+.page { max-width: 720px; margin: 40px auto; padding: 0 20px; }
+
+.nav a { color: var(--blue); text-decoration: none; margin-right: 16px; }
+.nav a[aria-current="page"] { font-weight: 600; }
+
+.user { margin-left: 12px; color: var(--muted); }
+
+form[data-form="signup"] {
+  margin-top: 18px;
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+}
+
+.field { display: grid; gap: 4px; }
+
+input {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+input:focus { outline: 2px solid rgba(26, 115, 232, 0.35); border-color: var(--blue); }
+
+.field-error { margin: 0; color: var(--danger); font-size: 13px; }
+.field-error[hidden] { display: none; }
+
+/* 关键投影：ui.cta.variant -> class -> 背景色，服务端 HTML 与内联信封共用同一变体值。 */
+.btn {
+  appearance: none;
+  width: fit-content;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 22px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.btn--gray { background: var(--gray); }
+.btn--blue { background: var(--blue); }
+
+.orders { margin-top: 28px; color: var(--muted); }
+
+.foot {
+  max-width: 720px;
+  margin: 40px auto 0;
+  padding: 16px 20px;
+  color: #80868b;
+  font-size: 13px;
+}
+
+.foot a { color: var(--blue); }
