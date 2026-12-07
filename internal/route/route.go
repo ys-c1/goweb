@@ -88,6 +88,22 @@ func (r *Router) Resolve(path string) (int, []Param, bool, bool) {
 	return -1, nil, false, false
 }
 
+// MatchPattern 导出路径模式匹配，供预热清单按路由展开/分组使用。
+func MatchPattern(pattern, path string) ([]Param, bool) { return match(pattern, path) }
+
+// ProtectedPatterns 返回挂过守卫的路由模式（即“登录后页面”），按注册顺序去重。
+func (r *Router) ProtectedPatterns() []string {
+	out := make([]string, 0)
+	seen := map[string]bool{}
+	for _, rt := range r.routes {
+		if len(rt.Guards) > 0 && !seen[rt.Pattern] {
+			seen[rt.Pattern] = true
+			out = append(out, rt.Pattern)
+		}
+	}
+	return out
+}
+
 // Rank 按路径段数排序，用于生成导航菜单（段数少的在前，同段数按字母序）。
 func (r *Router) Rank() []string {
 	out := make([]string, 0, len(r.routes))

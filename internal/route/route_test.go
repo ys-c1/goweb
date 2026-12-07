@@ -49,3 +49,25 @@ func TestRejectBadPattern(t *testing.T) {
 		t.Fatal("缺斜杠应报错")
 	}
 }
+
+func TestProtectedPatternsAndMatch(t *testing.T) {
+	r := New()
+	_, _ = r.Add("/")
+	_, _ = r.Add("/account")
+	r.Guard(func(string) bool { return true })
+	_, _ = r.Add("/product/:id")
+	_, _ = r.Add("/admin")
+	r.Guard(func(string) bool { return false })
+
+	protected := r.ProtectedPatterns()
+	if len(protected) != 2 || protected[0] != "/account" || protected[1] != "/admin" {
+		t.Fatalf("受保护模式不对：%v", protected)
+	}
+	params, ok := MatchPattern("/product/:id", "/product/7")
+	if !ok || len(params) != 1 || params[0].Value != "7" {
+		t.Fatalf("导出匹配不对：%v %v", params, ok)
+	}
+	if _, ok := MatchPattern("/account", "/account/x"); ok {
+		t.Fatal("段数不同不应匹配")
+	}
+}

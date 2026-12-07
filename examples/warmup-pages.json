@@ -1,0 +1,29 @@
+{
+  "concurrency": 5,
+  "batch_size": 20,
+  "max_attempts": 3,
+  "request_timeout_ms": 10000,
+  "yield_watermark": 8,
+  "yield_resume": 4,
+  "checkpoint": "build/warmup-checkpoint.json",
+  "render_url": "http://127.0.0.1:8080/render",
+  "pages": [
+    {"path": "/", "group": "public", "heat": 1000},
+    {"path": "/products", "group": "public", "heat": 980},
+    {"path": "/product/1", "group": "public", "heat": 900},
+    {"path": "/product/2", "group": "public", "heat": 615},
+    {"path": "/search", "group": "public", "heat": 720},
+    {"path": "/pricing", "group": "public", "heat": 260},
+    {"path": "/blog/release-3", "group": "public", "heat": 180},
+    {"path": "/campaign/spring", "group": "public", "heat": 320},
+    {"path": "/product/208", "group": "public", "heat": 47},
+    {"path": "/cart", "group": "auth", "heat": 600},
+    {"path": "/checkout", "group": "auth", "heat": 550},
+    {"path": "/account", "group": "auth", "heat": 500},
+    {"path": "/account/orders", "group": "auth", "heat": 480},
+    {"path": "/account/orders/1", "group": "auth", "heat": 300},
+    {"path": "/dashboard", "group": "auth", "heat": 380},
+    {"path": "/admin/audit", "group": "auth", "heat": 70},
+    {"path": "/account/orders/42", "group": "auth", "heat": 46}
+  ]
+}
