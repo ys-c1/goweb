@@ -59,3 +59,15 @@ func Degrade(rs []model.Result) (ok int, failed []string) {
 	}
 	return ok, failed
 }
+
+// Failures 返回失败路的完整结果（含 Err），供错误边界分类错误类型。
+// Degrade 只回名字、丢掉了 Err，无法告诉用户是超时还是下游挂了；这里补上。
+func Failures(rs []model.Result) []model.Result {
+	var out []model.Result
+	for _, r := range rs {
+		if r.Err != nil {
+			out = append(out, r)
+		}
+	}
+	return out
+}
