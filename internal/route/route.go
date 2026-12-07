@@ -21,13 +21,19 @@ type Route struct {
 	Guards  []Guard
 }
 
+// DefaultVersion 是未显式指定路由版本时的默认值。
+const DefaultVersion = "route-v1"
+
 // Router 是路由表。
 type Router struct {
-	routes []Route
+	// Version 是路由表的发布版本（模式/参数/守卫/菜单变化时递增），
+	// 必须进入 SSR 缓存键：SPA 路由换版后，同一路径对应的首屏结构也会变。
+	Version string
+	routes  []Route
 }
 
 // New 建路由表。
-func New() *Router { return &Router{} }
+func New() *Router { return &Router{Version: DefaultVersion} }
 
 // Add 注册路由，路径里的 :name 视为参数。
 func (r *Router) Add(pattern string) (*Router, error) {

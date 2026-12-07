@@ -6,13 +6,42 @@ import (
 	"time"
 
 	"goweb/api"
+	"goweb/internal/cacheaudit"
 )
+
+func usage() {
+	fmt.Fprintln(os.Stderr, "usage: goweb <demo|cache-audit> [audit-out-dir]")
+	fmt.Fprintln(os.Stderr, "  demo         运行骨架演示（渲染/表单/会话/BFF）")
+	fmt.Fprintln(os.Stderr, "  cache-audit   运行构建号缓存失效对照实验，产物写入 artifacts/cache-version")
+}
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: goweb demo")
+		usage()
 		os.Exit(2)
 	}
+	switch os.Args[1] {
+	case "demo":
+		runDemo()
+	case "cache-audit":
+		out := "artifacts/cache-version"
+		if len(os.Args) >= 3 {
+			out = os.Args[2]
+		}
+		rep, err := cacheaudit.Run(out, cacheaudit.DefaultConfig())
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "cache-audit failed:", err)
+			os.Exit(1)
+		}
+		fmt.Print(cacheaudit.Summary(rep))
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n", os.Args[1])
+		usage()
+		os.Exit(2)
+	}
+}
+
+func runDemo() {
 	layout := "<html><title>{{title}}</title><body>{{slot:body}}{{partial:foot}}</body></html>"
 	app, err := api.New(api.DefaultOptions(), layout, map[string]string{"foot": "<footer>v1</footer>"})
 	if err != nil {
