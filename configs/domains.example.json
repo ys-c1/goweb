@@ -1,0 +1,8 @@
+{
+  "parentDomain": "example.co",
+  "subdomains": [
+    { "host": "www.example.co",  "biz": "主站" },
+    { "host": "form.example.co", "biz": "表单" },
+    { "host": "pay.example.co",  "biz": "支付" }
+  ]
+}
