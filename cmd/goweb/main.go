@@ -36,4 +36,18 @@ func main() {
 		{Name: "orders", Fn: func() (string, error) { time.Sleep(20 * time.Millisecond); return "3", nil }},
 	})
 	fmt.Println("bff ok:", ok, "failed:", failed, "n:", len(rs))
+
+	// 首屏状态按客户端能力位下发：同一份状态，两版客户端拿到的结构不同。
+	state := api.State{
+		"route.path": "/signup", "route.params": "", "session.authenticated": "true",
+		"session.user": "ann", "ui.theme": "light", "ui.cta.variant": "blue",
+		"form.signup.values": "", "form.signup.errors": "",
+	}
+	for _, h := range []string{
+		"v=1.9.0;bits=flat_v1",
+		"v=2.6.0;bits=flat_v1,json_envelope,nested_data,refetch",
+	} {
+		_, pl, err := app.RenderFor(api.FromHeader(h), page, map[string]string{"body": "<form>{{user}}</form>"}, state)
+		fmt.Printf("boot %-52s shape=%-11s v=%d bytes=%d err=%v\n", h, pl.Shape, pl.Version, len(pl.Body), err)
+	}
 }
